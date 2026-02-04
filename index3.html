@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Greys Office | AI Meal Planner</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Alpine.js -->
+<script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/intersect@3.x.x/dist/cdn.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+<!-- Iconify -->
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+
+<style>
+    body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+    [x-cloak] { display: none !important; }
+   
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+   
+    .glass-panel {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+    }
+   
+    .glass-nav {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+  }
+
+    .animate-enter {
+        animation: enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        opacity: 0;
+        transform: translateY(10px);
+    }
+   
+    @keyframes enter {
+        to { opacity: 1; transform: translateY(0); }
+    }
+   
+    .parallax {
+        background-attachment: fixed;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+    }
+   
+    .video-modal-slider {
+        scroll-snap-type: x mandatory;
+    }
+   
+    .video-slide {
+        scroll-snap-align: center;
+    }
+   
+    /* Hero Image Slider Animation */
+    @keyframes slide {
+        0%, 100% { opacity: 0; }
+        5%, 25% { opacity: 1; }
+        30%, 95% { opacity: 0; }
+    }
+   
+    .hero-slide {
+        animation: slide 20s infinite;
+    }
+   
+    .hero-slide:nth-child(1) { animation-delay: 0s; }
+    .hero-slide:nth-child(2) { animation-delay: 5s; }
+    .hero-slide:nth-child(3) { animation-delay: 10s; }
+    .hero-slide:nth-child(4) { animation-delay: 15s; }
+   
+    /* Add smoother transitions */
+    .transition-transform {
+        transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Better grid spacing */
+    .gap-4 {
+        gap: 1rem;
+    }
+
+    .md\:gap-6 {
+        gap: 1.5rem;
+    }
+
+    /* Hover effects */
+    .hover-scale {
+        transition: transform 0.3s ease;
+    }
+
+    .hover-scale:hover {
+        transform: scale(1.02);
+    }
+
+    /* Image hover overlay */
+    .recipe-image-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.3) 50%, transparent 100%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .recipe-image-overlay:hover {
+        opacity: 1;
+    }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900 selection:bg-slate-200 selection:text-slate-900"
+   x-data="{
+    currentView: 'auth',
+    adminTab: 'overview',
+    scrolled: false,
+    showDemoModal: false,
+    showAdminLogin: false,
+    showAddMealModal: false,
+    showVideoModal: false,
+    showComingSoonModal: false,
+    currentVideoMeal: null,
+    currentVideoIndex: 0,
+    currentInterfaceIndex: 0,
+   
+    // NEW: App interface state
+    currentInterface: 'planner', // planner, groceries, nutrition, recipes, recipes-grid
+   
+    // Admin Login
+    adminEmail: '',
+    adminPassword: '',
+    adminLoggedIn: false,
+   
+    // New Meal Data
+    newMeal: {
+        title: '',
+        calories: '',
+        prepTime: '',
+        category: 'lunch',
+        desc: ''
+    },
+   
+    // New App Interfaces
+    interfaces: [
+        { title: 'Weekly Planner', desc: 'AI-generated meal plans tailored to your preferences', color: 'bg-emerald-100' },
+        { title: 'Grocery List', desc: 'Automatically generated shopping lists with quantities', color: 'bg-blue-100' },
+        { title: 'Nutrition Tracker', desc: 'Real-time macro and micronutrient tracking', color: 'bg-purple-100' },
+        { title: 'Recipe Library', desc: 'Access to 500+ authentic Nigerian & Chinese recipes', color: 'bg-orange-100' }
+    ],
+   
+    // UPDATED: Weekly planner data with images and descriptions
+    weeklyPlan: [
+      {
+        day: 'Sunday',
+        meals: [
+          { 
+            time: 'Breakfast', 
+            name: 'Akara & Pap', 
+            image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Deep-fried bean balls with fermented corn porridge'
+          },
+          { 
+            time: 'Lunch', 
+            name: 'Jollof Rice', 
+            image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'One-pot tomato rice with chicken and vegetables'
+          },
+          { 
+            time: 'Dinner', 
+            name: 'Egusi Soup', 
+            image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Melon seed soup with assorted meats and spinach'
+          }
+        ]
+      },
+      {
+        day: 'Monday',
+        meals: [
+          { 
+            time: 'Breakfast', 
+            name: 'Tea & Bread', 
+            image: 'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Toast with butter and Nigerian-style tea'
+          },
+          { 
+            time: 'Lunch', 
+            name: 'Fried Rice', 
+            image: 'https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Chinese-style stir-fried rice with mixed vegetables'
+          },
+          { 
+            time: 'Dinner', 
+            name: 'Pepper Soup', 
+            image: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Spicy broth with goat meat and utazi leaves'
+          }
+        ]
+      },
+      {
+        day: 'Tuesday',
+        meals: [
+          { 
+            time: 'Breakfast', 
+            name: 'Oatmeal', 
+            image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Creamy oats with fruits and nuts'
+          },
+          { 
+            time: 'Lunch', 
+            name: 'Pounded Yam', 
+            image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Smooth yam swallow with egusi soup'
+          },
+          { 
+            time: 'Dinner', 
+            name: 'Okro Soup', 
+            image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Okra stew with seafood and palm oil'
+          }
+        ]
+      },
+      {
+        day: 'Wednesday',
+        meals: [
+          { 
+            time: 'Breakfast', 
+            name: 'Boiled Yam', 
+            image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Yam with scrambled eggs and sauce'
+          },
+          { 
+            time: 'Lunch', 
+            name: 'Fried Plantain', 
+            image: 'https://images.unsplash.com/photo-1573140401552-3fab0b60a2d3?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Dodo with beans and fried fish'
+          },
+          { 
+            time: 'Dinner', 
+            name: 'Vegetable Soup', 
+            image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Efo riro with ponmo and stockfish'
+          }
+        ]
+      },
+      {
+        day: 'Thursday',
+        meals: [
+          { 
+            time: 'Breakfast', 
+            name: 'Custard', 
+            image: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Cornmeal custard with milk and sugar'
+          },
+          { 
+            time: 'Lunch', 
+            name: 'Beans', 
+            image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Stewed honey beans with plantain'
+          },
+          { 
+            time: 'Dinner', 
+            name: 'Efo Riro', 
+            image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Spinach stew with assorted meats'
+          }
+        ]
+      },
+      {
+        day: 'Friday',
+        meals: [
+          { 
+            time: 'Breakfast', 
+            name: 'Cereal', 
+            image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Cornflakes with milk and fruits'
+          },
+          { 
+            time: 'Lunch', 
+            name: 'Amala', 
+            image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Yam flour swallow with ewedu soup'
+          },
+          { 
+            time: 'Dinner', 
+            name: 'Gbegiri', 
+            image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Bean soup with ewedu and stew'
+          }
+        ]
+      },
+      {
+        day: 'Saturday',
+        meals: [
+          { 
+            time: 'Breakfast', 
+            name: 'Pancakes', 
+            image: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Fluffy pancakes with syrup'
+          },
+          { 
+            time: 'Lunch', 
+            name: 'Banga Soup', 
+            image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Palm fruit soup with starch'
+          },
+          { 
+            time: 'Dinner', 
+            name: 'Starch', 
+            image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=600&h=400&q=80',
+            desc: 'Cassava starch with banga soup'
+          }
+        ]
+      }
+    ],
+    currentDayIndex: 0,
+    currentMealIndex: 0,
+   
+    // NEW: Grocery list data
+    groceryInput: '',
+    generatedGroceryList: [],
+   
+    // NEW: Nutrition data
+    nutritionInput: '',
+    generatedNutritionPlan: '',
+   
+    // NEW: Recipe categories
+    recipeCategory: 'yoruba',
+    recipeImages: {
+        yoruba: [
+            { name: 'Amala & Ewedu', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Efo Riro', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Obe Ata', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Asun', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Iyan', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Ewa Agoyin', image: 'https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Gbegiri', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Obe Elegusi', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Dodo', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Akara', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Moin Moin', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Ogi', image: 'https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&q=80&w=400' }
+        ],
+        igbo: [
+            { name: 'Ofe Nsala', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Abacha', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Okpa', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Ukwa', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Oha Soup', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Fio Fio', image: 'https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Nkwobi', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Ugba', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Isi Ewu', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Achicha', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Ofe Owerri', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Okazi Soup', image: 'https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&q=80&w=400' }
+        ],
+        hausa: [
+            { name: 'Miyan Kuka', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Tuwo Shinkafa', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Suya', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Kunu', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Dan Wake', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Masa', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Kilishi', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Tuwo Masara', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Fura da Nono', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Miyan Taushe', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Dambu Nama', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Koko', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' }
+        ],
+        other: [
+            { name: 'Fried Rice', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Chicken Curry', image: 'https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Beef Stew', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Fish Pepper Soup', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Yam Porridge', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Plantain Mosa', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Beans & Plantain', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Coconut Rice', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Boli', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Semo', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Wheat', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Tuwo', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' }
+        ],
+        chinese: [
+            { name: 'Kung Pao Chicken', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Mapo Tofu', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Peking Duck', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Xiao Long Bao', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Hot Pot', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Spring Rolls', image: 'https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Dumplings', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Noodles', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Sweet & Sour Pork', image: 'https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Wonton Soup', image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Char Siu', image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400' },
+            { name: 'Moon Cakes', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=400' }
+        ]
+    },
+   
+    // UPDATED: Video Data with placeholder links
+    meals: [
+        {
+            id: 1,
+            title: 'Smoky Jollof Rice',
+            desc: 'Authentic Nigerian party rice with fried plantains.',
+            cals: 550,
+            time: '45 min',
+            category: 'Nigerian', 
+            videos: [
+                { src: 'https://assets.pinterest.com/ext/embed.html?id=6473993212124272', desc: 'Step 1: Preparing the tomato sauce base' },
+                { src: 'https://your-placeholder-video-link-2.mp4', desc: 'Step 2: Frying the rice with spices' },
+                { src: 'https://your-placeholder-video-link-3.mp4', desc: 'Step 3: Serving with fried plantains' }
+            ]
+        },
+        {
+            id: 2,
+            title: 'Kung Pao Chicken',
+            desc: 'Sichuan style chicken with peanuts and chili peppers.',
+            cals: 420,
+            time: '25 min',
+            category: 'Chinese',
+            videos: [
+                { src: 'https://your-placeholder-video-link-4.mp4', desc: 'Step 1: Marinating the chicken' },
+                { src: 'https://your-placeholder-video-link-5.mp4', desc: 'Step 2: Stir-frying with vegetables' },
+                { src: 'https://your-placeholder-video-link-6.mp4', desc: 'Step 3: Adding peanuts and finishing' }
+            ]
+        },
+        {
+            id: 3,
+            title: 'Egusi Soup & Pounded Yam',
+            desc: 'Rich melon seed soup with assorted meats.',
+            cals: 700,
+            time: '60 min',
+            category: 'Nigerian',
+            videos: [
+                { src: 'https://your-placeholder-video-link-7.mp4', desc: 'Step 1: Grinding the melon seeds' },
+                { src: 'https://your-placeholder-video-link-8.mp4', desc: 'Step 2: Preparing the soup base' },
+                { src: 'https://your-placeholder-video-link-9.mp4', desc: 'Step 3: Making pounded yam' }
+            ]
+        },
+        {
+            id: 4,
+            title: 'Dim Sum Dumplings',
+            desc: 'Steamed shrimp and pork dumplings.',
+            cals: 320,
+            time: '40 min',
+            category: 'Chinese',
+            videos: [
+                { src: 'https://your-placeholder-video-link-10.mp4', desc: 'Step 1: Preparing the filling' },
+                { src: 'https://your-placeholder-video-link-11.mp4', desc: 'Step 2: Folding dumplings' },
+                { src: 'https://your-placeholder-video-link-12.mp4', desc: 'Step 3: Steaming to perfection' }
+            ]
+        },
+        {
+            id: 5,
+            title: 'Suya Spice Skewers',
+            desc: 'Spicy grilled beef skewers with onions.',
+            cals: 350,
+            time: '30 min',
+            category: 'Nigerian',
+            videos: [
+                { src: 'https://your-placeholder-video-link-13.mp4', desc: 'Step 1: Marinating with suya spice' },
+                { src: 'https://your-placeholder-video-link-14.mp4', desc: 'Step 2: Skewering the meat' },
+                { src: 'https://your-placeholder-video-link-15.mp4', desc: 'Step 3: Grilling over charcoal' }
+            ]
+        },
+        {
+            id: 6,
+            title: 'Mapo Tofu',
+            desc: 'Silken tofu in a spicy fermented bean sauce.',
+            cals: 280,
+            time: '20 min',
+            category: 'Chinese',
+            videos: [
+                { src: 'https://your-placeholder-video-link-16.mp4', desc: 'Step 1: Cutting the tofu' },
+                { src: 'https://your-placeholder-video-link-17.mp4', desc: 'Step 2: Making the spicy sauce' },
+                { src: 'https://your-placeholder-video-link-18.mp4', desc: 'Step 3: Simmering tofu in sauce' }
+            ]
+        },
+        {
+            id: 7,
+            title: 'Fried Plantain & Egg',
+            desc: 'Sweet fried dodo with scrambled eggs.',
+            cals: 400,
+            time: '15 min',
+            category: 'Nigerian',
+            videos: [
+                { src: 'https://your-placeholder-video-link-19.mp4', desc: 'Step 1: Peeling and slicing plantains' },
+                { src: 'https://your-placeholder-video-link-20.mp4', desc: 'Step 2: Frying the plantains' },
+                { src: 'https://your-placeholder-video-link-21.mp4', desc: 'Step 3: Making scrambled eggs' }
+            ]
+        },
+        {
+            id: 8,
+            title: 'Peking Duck Pancakes',
+            desc: 'Crispy duck skin with hoisin and cucumber.',
+            cals: 580,
+            time: '90 min',
+            category: 'Chinese',
+            videos: [
+                { src: 'https://your-placeholder-video-link-22.mp4', desc: 'Step 1: Preparing the duck' },
+                { src: 'https://your-placeholder-video-link-23.mp4', desc: 'Step 2: Roasting to crispiness' },
+                { src: 'https://your-placeholder-video-link-24.mp4', desc: 'Step 3: Assembling pancakes' }
+            ]
+        },
+        {
+            id: 9,
+            title: 'Pepper Soup',
+            desc: 'Spicy broth with catfish and fresh herbs.',
+            cals: 250,
+            time: '35 min',
+            category: 'Nigerian',
+            videos: [
+                { src: 'https://your-placeholder-video-link-25.mp4', desc: 'Step 1: Cleaning the fish' },
+                { src: 'https://your-placeholder-video-link-26.mp4', desc: 'Step 2: Adding traditional herbs' },
+                { src: 'https://your-placeholder-video-link-27.mp4', desc: 'Step 3: Simmering the soup' }
+            ]
+        }
+    ],
+   
+    users: [
+        { id: 1, name: 'Alice Chen', email: 'alice@example.com', status: 'Active', plan: 'Pro', lastLogin: '2 mins ago' },
+        { id: 2, name: 'Babatunde Olu', email: 'babs@example.com', status: 'Active', plan: 'Family', lastLogin: '1 hour ago' },
+        { id: 3, name: 'Sarah Jenkins', email: 'sarah.j@example.com', status: 'Inactive', plan: 'Basic', lastLogin: '3 days ago' },
+        { id: 4, name: 'Wei Zhang', email: 'wei.z@example.com', status: 'Active', plan: 'Pro', lastLogin: 'Just now' },
+        { id: 5, name: 'Chisom Eze', email: 'chisom@example.com', status: 'Pending', plan: 'Basic', lastLogin: '5 hours ago' }
+    ],
+   
+    orders: [],
+   
+    // Work With Us Form
+    workForm: {
+        email: '',
+        service: 'customer',
+        message: ''
+    },
+   
+    init() {
+        this.generateOrders();
+    },
+   
+    generateOrders() {
+        const statuses = ['Delivered', 'Processing', 'In Transit', 'Cancelled'];
+        const items = ['Weekly Veggie Box', 'Asian Fusion Kit', 'Nigerian Essentials', 'Family Plan Box'];
+       
+        for(let i = 1; i <= 20; i++) {
+            const dayOffset = Math.floor(Math.random() * 7);
+            const hour = Math.floor(Math.random() * 12) + 9;
+            const min = Math.floor(Math.random() * 60).toString().padStart(2, '0');
+            const date = new Date();
+            date.setDate(date.getDate() - dayOffset);
+           
+            this.orders.push({
+                id: `#ORD-${1000 + i}`,
+                customer: this.users[Math.floor(Math.random() * this.users.length)].name,
+                item: items[Math.floor(Math.random() * items.length)],
+                total: '$' + (Math.floor(Math.random() * 50) + 40) + '.00',
+                status: statuses[Math.floor(Math.random() * statuses.length)],
+                date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                time: `${hour}:${min} ${hour >= 12 ? 'PM' : 'AM'}`
+            });
+        }
+    },
+   
+    login() {
+        setTimeout(() => {
+            this.switchView('landing');
+        }, 1000);
+    },
+   
+    adminLogin() {
+        if (this.adminEmail && this.adminPassword) {
+            this.adminLoggedIn = true;
+            this.showAdminLogin = false;
+            this.switchView('admin');
+        }
+    },
+   
+    switchView(view) {
+        window.scrollTo(0,0);
+        this.currentView = view;
+    },
+   
+    nextInterface() {
+        this.currentInterfaceIndex = (this.currentInterfaceIndex + 1) % this.interfaces.length;
+        this.currentInterface = 'planner'; // Reset to planner view when changing interfaces
+    },
+   
+    prevInterface() {
+        this.currentInterfaceIndex = (this.currentInterfaceIndex - 1 + this.interfaces.length) % this.interfaces.length;
+        this.currentInterface = 'planner'; // Reset to planner view when changing interfaces
+    },
+   
+    // NEW: Methods for enhanced app interface
+    generateGroceryList() {
+        const items = ['Rice', 'Tomatoes', 'Onions', 'Bell Peppers', 'Garlic', 'Ginger', 'Protein', 'Vegetables', 'Spices'];
+        this.generatedGroceryList = items.slice(0, 3 + Math.floor(Math.random() * 3));
+    },
+   
+    generateNutritionPlan() {
+        this.generatedNutritionPlan = 'Based on your input, consider adding more leafy greens, reducing processed foods, and increasing water intake. Aim for balanced meals with protein, carbs, and healthy fats in each meal.';
+    },
+   
+    selectRecipeCategory(category) {
+        this.recipeCategory = category;
+        this.currentInterface = 'recipes-grid';
+    },
+   
+    nextVideo() {
+        if (this.currentVideoMeal && this.currentVideoIndex < this.currentVideoMeal.videos.length - 1) {
+            this.currentVideoIndex++;
+        }
+    },
+   
+    prevVideo() {
+        if (this.currentVideoIndex > 0) {
+            this.currentVideoIndex--;
+        }
+    },
+   
+    openVideoModal(meal) {
+        this.currentVideoMeal = meal;
+        this.currentVideoIndex = 0;
+        this.showVideoModal = true;
+    },
+   
+    addNewMeal() {
+        const newId = this.meals.length + 1;
+        const newMealObj = {
+            id: newId,
+            title: this.newMeal.title,
+            desc: this.newMeal.desc,
+            cals: parseInt(this.newMeal.calories),
+            time: this.newMeal.prepTime + ' min',
+            category: this.newMeal.category.charAt(0).toUpperCase() + this.newMeal.category.slice(1),
+            videos: [
+                { src: 'https://your-placeholder-video-link-new1.mp4', desc: 'Step 1: Preparing the ingredients' },
+                { src: 'https://your-placeholder-video-link-new2.mp4', desc: 'Step 2: Cooking process' },
+                { src: 'https://your-placeholder-video-link-new3.mp4', desc: 'Step 3: Serving the meal' }
+            ]
+        };
+       
+        this.meals.push(newMealObj);
+        this.showAddMealModal = false;
+       
+        // Reset form
+        this.newMeal = {
+            title: '',
+            calories: '',
+            prepTime: '',
+            category: 'lunch',
+            desc: ''
+        };
+    },
+   
+    // NEW: Delete meal method
+    deleteMeal(mealId) {
+        this.meals = this.meals.filter(meal => meal.id !== mealId);
+    },
+   
+     submitWorkForm() {
+        // In a real app, this would send data to pickedbygrey23@gmail.com
+        alert('Thank you for your message! We\'ll get back to you soon.');
+        this.workForm = { email: '', service: 'customer', message: '' };
+    }
+}" @scroll.window="scrolled = (window.pageYOffset > 20)">
+
+<!-- ================= AUTH PAGE =================-->
+<div x-show="currentView === 'auth'" x-transition.opacity class="min-h-screen flex items-center justify-center relative overflow-hidden bg-slate-50">
+    <!-- Background Elements -->
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
+            <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-100/50 rounded-full blur-[100px]"></div>
+            <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-slate-200/50 rounded-full blur-[100px]"></div>
+    </div>
+
+    <div class="relative z-10 bg-white p-8 rounded-2xl shadow-xl border border-slate-100 w-full max-w-sm mx-4">
+        <div class="flex flex-col items-center mb-8">
+            <div class="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center text-white mb-3 shadow-lg shadow-slate-200">
+                <span class="text-sm font-bold">G</span>
+            </div>
+            <h1 class="text-xl font-semibold text-slate-900 tracking-tight">Greys Office</h1>
+            <p class="text-xs text-slate-500 mt-1">Sign in to access your meal plans</p>
+        </div>
+
+        <form @submit.prevent="login" class="space-y-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1.5">Email Address</label>
+                <input type="email" required placeholder="you@example.com" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1.5">Password</label>
+                <input type="password" required placeholder="••••••••" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+            </div>
+           
+            <button type="submit" class="w-full bg-slate-900 text-white h-10 rounded-lg text-xs font-medium hover:bg-slate-800 transition-all">
+                Sign In
+            </button>
+        </form>
+
+        <div class="mt-6 text-center border-t border-slate-100 pt-4">
+            <p class="text-[10px] text-slate-400">Don't have an account? <a href="#" class="text-slate-900 font-medium hover:underline">Sign up</a></p>
+        </div>
+    </div>
+</div>
+
+<!-- ================= LANDING PAGE ================= -->
+<div x-show="currentView === 'landing'" x-cloak x-transition.opacity.duration.500ms>
+   
+    <!-- Navbar -->
+    <nav :class="scrolled ? 'glass-nav shadow-lg' : 'glass-nav'" class="fixed top-0 w-full z-50 transition-all duration-300">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-2 cursor-pointer" @click="window.location.reload()">
+            <div class="w-8 h-8 bg-slate-900 rounded-full flex items-center justify-center text-white shadow-md">
+                <span class="text-sm font-bold">G</span>
+            </div>
+            <span class="text-base font-bold tracking-tight text-slate-900">Greys Office</span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-700">
+            <a href="#" class="hover:text-slate-900 transition-colors">Features</a>
+            <a href="#" class="hover:text-slate-900 transition-colors">Recipes</a>
+            <a href="#" class="hover:text-slate-900 transition-colors">Plans</a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 pr-4 border-r border-slate-200">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white text-xs font-bold">AL</div>
+            </div>
+            <button @click="switchView('auth')" class="text-sm font-semibold text-slate-700 hover:text-slate-900 transition-colors">
+                Log Out
+            </button>
+            <button @click="showAdminLogin = true" class="bg-slate-900 text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-slate-800 transition-all shadow-md">
+                Admin
+            </button>
+        </div>
+    </div>
+</nav>
+
+    <!-- Hero Section with Image Slider -->
+    <section class="relative pt-32 pb-20 md:pt-48 md:pb-32 overflow-hidden h-[600px] md:h-[700px]">
+        <!-- Blurred Image Slider -->
+        <div class="absolute inset-0">
+            <div class="absolute inset-0 bg-slate-900/20"></div>
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=2000" class="hero-slide absolute inset-0 w-full h-full object-cover blur-sm">
+            <img src="https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=2000" class="hero-slide absolute inset-0 w-full h-full object-cover blur-sm">
+            <img src="https://images.unsplash.com/photo-1563379091339-03246963d9d6?auto=format&fit=crop&q=80&w=2000" class="hero-slide absolute inset-0 w-full h-full object-cover blur-sm">
+            <img src="https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&q=80&w=2000" class="hero-slide absolute inset-0 w-full h-full object-cover blur-sm">
+        </div>
+
+        <div class="relative max-w-6xl mx-auto px-6 text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 backdrop-blur-sm border border-slate-200 shadow-sm mb-8 animate-enter">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span class="text-xs font-medium text-slate-600">AI-Powered Nutrition v2.0</span>
+            </div>
+           
+            <h1 class="text-5xl md:text-7xl font-medium tracking-tight text-white mb-6 leading-[1.1] animate-enter" style="animation-delay: 0.1s;">
+                Global flavors, <br>
+                <span class="text-slate-200">intelligently planned.</span>
+            </h1>
+           
+            <p class="text-lg text-white/80 max-w-xl mx-auto mb-10 leading-relaxed animate-enter" style="animation-delay: 0.2s;">
+                Experience authentic Nigerian and Chinese cuisine tailored to your goals. Automated shopping, zero waste.
+            </p>
+
+            <div class="flex flex-col md:flex-row items-center justify-center gap-4 animate-enter" style="animation-delay: 0.3s;">
+                <button @click="showComingSoonModal = true" class="w-full md:w-auto bg-white text-slate-900 h-12 px-8 rounded-full text-sm font-medium hover:scale-105 transition-transform duration-200 flex items-center justify-center gap-2">
+                    <span>Start Planning</span>
+                    <iconify-icon icon="solar:arrow-right-linear" width="18"></iconify-icon>
+                </button>
+                <button @click="showDemoModal = true" class="w-full md:w-auto bg-white/10 backdrop-blur-sm border border-white/20 text-white h-12 px-8 rounded-full text-sm font-medium hover:bg-white/20 transition-colors flex items-center justify-center gap-2">
+                    <iconify-icon icon="solar:play-circle-linear" width="18"></iconify-icon>
+                    <span>Watch Demo</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Parallax Background Section -->
+    <div class="parallax h-[400px]" style="background-image: url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=2000');"></div>
+
+    <!-- App Interface Visual -->
+    <section class="px-4 py-24 bg-white">
+    <div class="max-w-6xl mx-auto">
+        <h2 class="text-3xl font-medium tracking-tight text-slate-900 mb-12 text-center">Discover Our App</h2>
+       
+        <div class="relative">
+            <!-- Navigation Arrows -->
+            <button @click="prevInterface" class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 md:-translate-x-8 z-10 w-10 h-10 md:w-12 md:h-12 bg-white border border-slate-200 rounded-full flex items-center justify-center hover:bg-slate-50 transition-all shadow-lg">
+                <iconify-icon icon="solar:arrow-left-linear" width="20"></iconify-icon>
+            </button>
+           
+            <button @click="nextInterface" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 md:translate-x-8 z-10 w-10 h-10 md:w-12 md:h-12 bg-white border border-slate-200 rounded-full flex items-center justify-center hover:bg-slate-50 transition-all shadow-lg">
+                <iconify-icon icon="solar:arrow-right-linear" width="20"></iconify-icon>
+            </button>
+
+            <!-- Interface Display -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden h-[500px] md:h-[600px] flex flex-col font-sans transition-all duration-500">
+                <!-- App Window Header -->
+                <div class="h-12 border-b border-slate-100 flex items-center px-6 gap-2 bg-slate-50/80 justify-between">
+                    <div class="flex gap-1.5">
+                        <div class="w-2.5 h-2.5 rounded-full bg-slate-300"></div>
+                        <div class="w-2.5 h-2.5 rounded-full bg-slate-300"></div>
+                        <div class="w-2.5 h-2.5 rounded-full bg-slate-300"></div>
+                    </div>
+                    <div class="text-sm text-slate-400 font-medium">Greys Office • <span class="font-semibold text-slate-900" x-text="interfaces[currentInterfaceIndex].title"></span></div>
+                    <!-- Close button for detailed views -->
+                    <button x-show="currentInterface !== 'planner'" @click="currentInterface = 'planner'" class="text-slate-400 hover:text-slate-700">
+                        <iconify-icon icon="solar:close-circle-linear" width="20"></iconify-icon>
+                    </button>
+                </div>
+
+                <!-- App UI Body -->
+                <div class="flex-1 flex overflow-hidden">
+                    <!-- Sidebar with larger text -->
+                    <div class="w-20 md:w-64 border-r border-slate-100 bg-slate-50/50 flex flex-col justify-between py-6">
+                        <div class="px-4 space-y-4">
+                            <div class="flex items-center gap-3 text-slate-900 px-2">
+                                <div class="w-8 h-8 bg-slate-900 rounded flex items-center justify-center text-white text-sm font-bold">G</div>
+                                <span class="hidden md:block text-base font-bold tracking-tight">Greys</span>
+                            </div>
+                            <div class="space-y-2">
+                                <button @click="currentInterface = 'planner'" :class="currentInterface === 'planner' ? 'bg-white border border-slate-200 shadow-sm text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100 font-medium'" class="flex items-center gap-3 px-3 py-3 rounded-md w-full text-left">
+                                    <iconify-icon icon="solar:calendar-linear" width="20"></iconify-icon>
+                                    <span class="hidden md:block text-sm">Weekly Planner</span>
+                                </button>
+                                <button @click="currentInterface = 'groceries'" :class="currentInterface === 'groceries' ? 'bg-white border border-slate-200 shadow-sm text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100 font-medium'" class="flex items-center gap-3 px-3 py-3 rounded-md w-full text-left">
+                                    <iconify-icon icon="solar:cart-large-linear" width="20"></iconify-icon>
+                                    <span class="hidden md:block text-sm">Grocery List</span>
+                                </button>
+                                <button @click="currentInterface = 'nutrition'" :class="currentInterface === 'nutrition' ? 'bg-white border border-slate-200 shadow-sm text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100 font-medium'" class="flex items-center gap-3 px-3 py-3 rounded-md w-full text-left">
+                                    <iconify-icon icon="solar:chart-2-linear" width="20"></iconify-icon>
+                                    <span class="hidden md:block text-sm">Nutrition</span>
+                                </button>
+                                <button @click="currentInterface = 'recipes'" :class="currentInterface === 'recipes' || currentInterface === 'recipes-grid' ? 'bg-white border border-slate-200 shadow-sm text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100 font-medium'" class="flex items-center gap-3 px-3 py-3 rounded-md w-full text-left">
+                                    <iconify-icon icon="solar:book-linear" width="20"></iconify-icon>
+                                    <span class="hidden md:block text-sm">Recipes</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Area -->
+                    <div class="flex-1 p-6 md:p-8 overflow-auto" :class="interfaces[currentInterfaceIndex].color">
+                        <!-- UPDATED: Weekly Planner View with Day Sliders -->
+                        <div x-show="currentInterface === 'planner'" class="h-full">
+                          <div class="flex flex-col h-full">
+                            <div class="flex justify-between items-center mb-6">
+                              <h3 class="text-2xl font-bold text-slate-900" x-text="weeklyPlan[currentDayIndex].day"></h3>
+                              <div class="flex gap-2">
+                                <button @click="currentDayIndex = (currentDayIndex - 1 + 7) % 7" class="p-2 rounded-full hover:bg-white/50 transition-colors">
+                                  <iconify-icon icon="solar:arrow-left-linear" width="20"></iconify-icon>
+                                </button>
+                                <button @click="currentDayIndex = (currentDayIndex + 1) % 7" class="p-2 rounded-full hover:bg-white/50 transition-colors">
+                                  <iconify-icon icon="solar:arrow-right-linear" width="20"></iconify-icon>
+                                </button>
+                              </div>
+                            </div>
+                            
+                            <!-- Day navigation dots -->
+                            <div class="flex justify-center gap-2 mb-6">
+                              <template x-for="(day, index) in weeklyPlan" :key="index">
+                                <button @click="currentDayIndex = index" :class="currentDayIndex === index ? 'bg-slate-900' : 'bg-slate-300'" class="w-2 h-2 rounded-full transition-all"></button>
+                              </template>
+                            </div>
+                            
+                            <!-- Meal slider for current day -->
+                            <div class="relative flex-1 overflow-hidden">
+                              <div class="absolute inset-0 flex transition-transform duration-500" :style="`transform: translateX(-${currentMealIndex * 100}%)`">
+                                <template x-for="(meal, index) in weeklyPlan[currentDayIndex].meals" :key="index">
+                                  <div class="w-full h-full flex-shrink-0 relative group">
+                                    <img :src="meal.image" class="w-full h-full object-cover rounded-xl">
+                                    <!-- Overlay on hover/tap -->
+                                    <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl flex flex-col items-center justify-center p-6 text-white">
+                                      <span class="text-sm font-semibold mb-2" x-text="meal.time"></span>
+                                      <span class="text-lg font-bold mb-2" x-text="meal.name"></span>
+                                      <p class="text-sm text-center text-white/80" x-text="meal.desc"></p>
+                                    </div>
+                                  </div>
+                                </template>
+                              </div>
+                              
+                              <!-- Meal navigation buttons -->
+                              <button @click="currentMealIndex = (currentMealIndex - 1 + 3) % 3" class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 rounded-full flex items-center justify-center hover:bg-white transition-colors">
+                                <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+                              </button>
+                              <button @click="currentMealIndex = (currentMealIndex + 1) % 3" class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 rounded-full flex items-center justify-center hover:bg-white transition-colors">
+                                <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+                              </button>
+                              
+                              <!-- Meal indicator dots -->
+                              <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+                                <template x-for="(meal, index) in weeklyPlan[currentDayIndex].meals" :key="index">
+                                  <div :class="currentMealIndex === index ? 'bg-white' : 'bg-white/50'" class="w-2 h-2 rounded-full transition-all"></div>
+                                </template>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Grocery List View -->
+                        <div x-show="currentInterface === 'groceries'" class="h-full">
+                            <div class="flex flex-col h-full">
+                                <h3 class="text-2xl font-bold text-slate-900 mb-6">Grocery List Generator</h3>
+                                <div class="space-y-6 flex-1">
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-2">Tell me what you like to eat</label>
+                                        <textarea x-model="groceryInput" rows="4" maxlength="500" placeholder="E.g., I love spicy Nigerian food, Chinese stir-fries, and vegetarian options..." class="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all"></textarea>
+                                        <div class="text-xs text-slate-500 mt-1 text-right" x-text="`${groceryInput.length}/500`"></div>
+                                    </div>
+                                    <button @click="generateGroceryList" class="bg-slate-900 text-white px-6 py-3 rounded-lg text-sm font-medium hover:bg-slate-800 transition-all">
+                                        Generate Grocery List
+                                    </button>
+                                   
+                                    <div x-show="generatedGroceryList.length > 0" class="mt-6">
+                                        <h4 class="text-lg font-semibold text-slate-900 mb-3">Your Personalized Grocery List</h4>
+                                        <div class="flex flex-wrap gap-3">
+                                            <template x-for="item in generatedGroceryList" :key="item">
+                                                <span class="px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-medium text-slate-700">
+                                                    <span x-text="item"></span>
+                                                </span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nutrition Tracker View -->
+                        <div x-show="currentInterface === 'nutrition'" class="h-full">
+                            <div class="flex flex-col h-full">
+                                <h3 class="text-2xl font-bold text-slate-900 mb-6">Nutrition Plan Generator</h3>
+                                <div class="space-y-6 flex-1">
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-2">Describe your current diet</label>
+                                        <textarea x-model="nutritionInput" rows="4" placeholder="E.g., I eat mostly carbs, skip breakfast, love fried foods..." class="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all"></textarea>
+                                    </div>
+                                    <button @click="generateNutritionPlan" class="bg-slate-900 text-white px-6 py-3 rounded-lg text-sm font-medium hover:bg-slate-800 transition-all">
+                                        Get Nutrition Plan
+                                    </button>
+                                   
+                                    <div x-show="generatedNutritionPlan" class="mt-6 p-4 bg-white border border-slate-200 rounded-lg">
+                                        <h4 class="text-lg font-semibold text-slate-900 mb-2">Your Personalized Nutrition Plan</h4>
+                                        <p class="text-sm text-slate-600" x-text="generatedNutritionPlan"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recipe Library View -->
+                        <div x-show="currentInterface === 'recipes'" class="h-full">
+                            <div class="flex flex-col items-center justify-center h-full text-center">
+                                <div class="w-20 h-20 md:w-24 md:h-24 rounded-full bg-white/80 flex items-center justify-center mb-6 shadow-lg">
+                                    <iconify-icon icon="solar:book-linear" width="40" class="text-slate-700"></iconify-icon>
+                                </div>
+                                <h3 class="text-2xl font-bold text-slate-900 mb-3">Recipe Library</h3>
+                                <p class="text-slate-600 mb-8 max-w-md">Access to 500+ authentic Nigerian & Chinese recipes</p>
+                               
+                                <div class="flex flex-wrap gap-3 justify-center">
+                                    <button @click="selectRecipeCategory('yoruba')" class="px-6 py-2.5 bg-slate-900 text-white rounded-full text-sm font-medium hover:bg-slate-800 transition-all">
+                                        Yoruba
+                                    </button>
+                                    <button @click="selectRecipeCategory('igbo')" class="px-6 py-2.5 bg-slate-900 text-white rounded-full text-sm font-medium hover:bg-slate-800 transition-all">
+                                        Igbo
+                                    </button>
+                                    <button @click="selectRecipeCategory('hausa')" class="px-6 py-2.5 bg-slate-900 text-white rounded-full text-sm font-medium hover:bg-slate-800 transition-all">
+                                        Hausa
+                                    </button>
+                                    <button @click="selectRecipeCategory('other')" class="px-6 py-2.5 bg-slate-900 text-white rounded-full text-sm font-medium hover:bg-slate-800 transition-all">
+                                        Other
+                                    </button>
+                                    <button @click="selectRecipeCategory('chinese')" class="px-6 py-2.5 bg-slate-900 text-white rounded-full text-sm font-medium hover:bg-slate-800 transition-all">
+                                        Chinese
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- UPDATED: Recipe Grid View with More Spacing -->
+                        <div x-show="currentInterface === 'recipes-grid'" class="h-full">
+                          <div class="flex flex-col h-full">
+                            <div class="flex justify-between items-center mb-6">
+                              <h3 class="text-2xl font-bold text-slate-900 capitalize" x-text="recipeCategory + ' Recipes'"></h3>
+                              <button @click="currentInterface = 'recipes'" class="text-slate-400 hover:text-slate-700">
+                                <iconify-icon icon="solar:close-circle-linear" width="24"></iconify-icon>
+                              </button>
+                            </div>
+                            
+                            <!-- Category tabs -->
+                            <div class="flex gap-2 mb-6 overflow-x-auto pb-2">
+                              <button @click="recipeCategory = 'yoruba'" :class="recipeCategory === 'yoruba' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all">
+                                Yoruba
+                              </button>
+                              <button @click="recipeCategory = 'igbo'" :class="recipeCategory === 'igbo' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all">
+                                Igbo
+                              </button>
+                              <button @click="recipeCategory = 'hausa'" :class="recipeCategory === 'hausa' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all">
+                                Hausa
+                              </button>
+                              <button @click="recipeCategory = 'other'" :class="recipeCategory === 'other' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all">
+                                Other
+                              </button>
+                              <button @click="recipeCategory = 'chinese'" :class="recipeCategory === 'chinese' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all">
+                                Chinese
+                              </button>
+                            </div>
+                            
+                            <!-- Recipes grid with more spacing -->
+                            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 overflow-y-auto flex-1 p-1">
+                              <template x-for="(recipe, index) in recipeImages[recipeCategory]" :key="index">
+                                <div class="relative aspect-square rounded-xl overflow-hidden group transform transition-transform duration-300 hover:scale-[1.02]">
+                                  <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent z-10"></div>
+                                  <img :src="recipe.image" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                                  <span class="absolute bottom-4 left-4 right-4 z-20 text-white font-bold text-sm text-center" x-text="recipe.name"></span>
+                                  
+                                  <!-- Hover overlay with more info -->
+                                  <div class="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30 flex items-center justify-center p-4">
+                                    <div class="text-white text-center">
+                                      <span class="text-lg font-bold block mb-2" x-text="recipe.name"></span>
+                                      <span class="text-sm text-white/80 block">Tap to view recipe details, ingredients & instructions</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </template>
+                            </div>
+                            
+                            <!-- View more button -->
+                            <div class="mt-6 pt-4 border-t border-slate-200">
+                              <button class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors">
+                                View More <span x-text="recipeCategory"></span> Recipes
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+       
+        <!-- Dots Indicator -->
+        <div class="flex justify-center gap-2 mt-8">
+            <template x-for="(_, index) in interfaces" :key="index">
+                <button @click="currentInterfaceIndex = index; currentInterface = 'planner'"
+                        :class="currentInterfaceIndex === index ? 'bg-slate-900' : 'bg-slate-300'"
+                        class="w-2 h-2 rounded-full transition-all"></button>
+            </template>
+        </div>
+    </div>
+</section>
+
+    <!-- Video Recipe Showcase -->
+<section class="py-24 bg-slate-50 border-t border-slate-200">
+    <div class="max-w-7xl mx-auto px-6">
+        <div class="flex flex-col md:flex-row justify-between items-end mb-12">
+            <div class="max-w-md">
+                <h2 class="text-3xl font-medium tracking-tight text-slate-900 mb-4">Masterclass in your kitchen.</h2>
+                <p class="text-slate-500 text-sm">Follow along with professional chefs guiding you through authentic Nigerian and Chinese dishes.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <template x-for="meal in meals" :key="meal.id">
+                <div class="group relative bg-white rounded-xl overflow-hidden border border-slate-200 hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300 cursor-pointer" @click="openVideoModal(meal)">
+                    <!-- Video Thumbnail with Play Button -->
+                    <div class="aspect-video relative overflow-hidden bg-slate-900">
+                        <!--Thumbnail Image-->
+                        <img :src="'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&q=80&w=800'" 
+                             class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        
+                        <!-- Dark Overlay -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
+                        
+                        <!-- Play Button -->
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="w-20 h-20 rounded-full bg-white/90 flex items-center justify-center transform group-hover:scale-110 transition-transform shadow-2xl">
+                                <iconify-icon icon="solar:play-circle-linear" width="40" class="text-slate-900"></iconify-icon>
+                            </div>
+                        </div>
+                        
+                        <!-- Category Badge -->
+                        <div class="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-bold uppercase" 
+                             :class="meal.category === 'Nigerian' ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'">
+                            <span x-text="meal.category"></span>
+                        </div>
+                        
+                        <!-- Duration Badge -->
+                        <div class="absolute top-4 right-4 px-3 py-1 bg-black/70 backdrop-blur-sm rounded-full text-white text-xs font-medium flex items-center gap-1">
+                            <iconify-icon icon="solar:clock-circle-linear" width="12"></iconify-icon>
+                            <span x-text="meal.time"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="p-5">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h3 class="text-base font-semibold text-slate-900 tracking-tight" x-text="meal.title"></h3>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 leading-relaxed mb-4 line-clamp-2" x-text="meal.desc"></p>
+                        <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-100 pt-3">
+                            <div class="flex items-center gap-1">
+                                <iconify-icon icon="solar:fire-linear" class="text-orange-400"></iconify-icon>
+                                <span x-text="`${meal.cals} Kcal`"></span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <iconify-icon icon="solar:play-linear"></iconify-icon>
+                                <span>3 Steps</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</section>
+
+<!-- Video Modal -->
+<div x-show="showVideoModal" x-cloak class="fixed inset-0 z-[110] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/90 backdrop-blur-sm" @click="showVideoModal = false" x-transition.opacity></div>
+    
+    <div class="relative w-full max-w-4xl bg-black rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col" 
+         x-transition:enter="transition ease-out duration-300" 
+         x-transition:enter-start="opacity-0 scale-95" 
+         x-transition:enter-end="opacity-100 scale-100">
+        
+        <!-- Close Button -->
+        <button @click="showVideoModal = false" 
+                class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center backdrop-blur transition-all">
+            <iconify-icon icon="solar:close-circle-linear" width="24"></iconify-icon>
+        </button>
+        
+        <!-- Video Container -->
+        <div class="flex-1 flex flex-col">
+            <!-- Video Player Area -->
+            <div class="flex-1 bg-black relative">
+                <video x-ref="videoPlayer" 
+                       :src="currentVideoMeal ? currentVideoMeal.videos[currentVideoIndex].src : ''" 
+                       class="w-full h-full object-contain" 
+                       controls 
+                       autoplay
+                       playsinline
+                       x-init="$watch('currentVideoIndex', () => {
+                           if ($refs.videoPlayer) {
+                               $refs.videoPlayer.load();
+                               $refs.videoPlayer.play();
+                           }
+                       })">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+            
+            <!-- Video Info & Navigation -->
+            <div class="p-6 bg-gradient-to-t from-black to-slate-900 text-white">
+                <!-- Recipe Info -->
+                <div class="mb-6">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="text-2xl font-bold" x-text="currentVideoMeal ? currentVideoMeal.title : ''"></h3>
+                            <div class="flex items-center gap-3 mt-2">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold uppercase" 
+                                      :class="currentVideoMeal && currentVideoMeal.category === 'Nigerian' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'"
+                                      x-text="currentVideoMeal ? currentVideoMeal.category : ''">
+                                </span>
+                                <span class="flex items-center gap-1 text-slate-300">
+                                    <iconify-icon icon="solar:fire-linear"></iconify-icon>
+                                    <span x-text="currentVideoMeal ? currentVideoMeal.cals + ' kcal' : ''"></span>
+                                </span>
+                                <span class="flex items-center gap-1 text-slate-300">
+                                    <iconify-icon icon="solar:clock-circle-linear"></iconify-icon>
+                                    <span x-text="currentVideoMeal ? currentVideoMeal.time : ''"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-slate-300" x-text="currentVideoMeal ? currentVideoMeal.desc : ''"></p>
+                </div>
+                
+                <!-- Step Description -->
+                <div class="mb-6 p-4 bg-black/50 rounded-lg">
+                    <h4 class="text-lg font-semibold mb-2">Step <span x-text="currentVideoIndex + 1"></span> of <span x-text="currentVideoMeal ? currentVideoMeal.videos.length : 0"></span></h4>
+                    <p class="text-slate-300" x-text="currentVideoMeal ? currentVideoMeal.videos[currentVideoIndex].desc : ''"></p>
+                </div>
+                
+                <!-- Step Navigation -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <button @click="prevVideo" 
+                                :disabled="currentVideoIndex === 0" 
+                                :class="currentVideoIndex === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-slate-800'"
+                                class="px-4 py-2 bg-slate-900/70 rounded-lg flex items-center gap-2">
+                            <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+                            Previous Step
+                        </button>
+                        
+                        <!-- Step Dots -->
+                        <div class="flex gap-2">
+                            <template x-for="(video, index) in currentVideoMeal ? currentVideoMeal.videos : []" :key="index">
+                                <button @click="currentVideoIndex = index" 
+                                        :class="currentVideoIndex === index ? 'bg-white' : 'bg-slate-700'"
+                                        class="w-3 h-3 rounded-full transition-all"></button>
+                            </template>
+                        </div>
+                        
+                        <button @click="nextVideo" 
+                                :disabled="currentVideoIndex === (currentVideoMeal ? currentVideoMeal.videos.length - 1 : 0)" 
+                                :class="currentVideoIndex === (currentVideoMeal ? currentVideoMeal.videos.length - 1 : 0) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-slate-800'"
+                                class="px-4 py-2 bg-slate-900/70 rounded-lg flex items-center gap-2">
+                            Next Step
+                            <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+                        </button>
+                    </div>
+                    
+                    <!-- Step Counter -->
+                    <div class="text-right">
+                        <p class="text-sm text-slate-400">
+                            Step <span class="text-white font-bold" x-text="currentVideoIndex + 1"></span> 
+                            of <span class="text-white font-bold" x-text="currentVideoMeal ? currentVideoMeal.videos.length : 0"></span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- CTA with Parallax -->
+    <section class="py-24 text-white relative overflow-hidden parallax" style="background-image: url('https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=2000');">
+        <div class="absolute inset-0 bg-slate-900/70"></div>
+       
+        <div class="max-w-4xl mx-auto px-6 text-center relative z-10">
+            <h2 class="text-4xl md:text-5xl font-medium tracking-tight mb-6">Ready to upgrade your diet?</h2>
+            <p class="text-slate-200 text-lg mb-10 font-light">Join Greys Office today.</p>
+            <button @click="showComingSoonModal = true" class="bg-white text-slate-900 h-12 px-8 rounded-full text-sm font-medium hover:bg-slate-100 transition-colors">
+                Get Started Free
+            </button>
+        </div>
+    </section>
+
+    <!-- Work With Us Section -->
+    <section class="py-24 bg-white">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-medium tracking-tight text-slate-900 mb-4">Work With Us</h2>
+                <p class="text-slate-500 italic">"La nourriture est la plus belle des aventures."</p>
+                <p class="text-slate-400 text-sm mt-2">Food is the most beautiful of adventures</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <!-- About Section -->
+                <div>
+                    <div class="relative rounded-xl overflow-hidden mb-6 h-64">
+                        <img src="https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&q=80&w=800" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                        <button class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white text-slate-900 px-6 py-2 rounded-full text-sm font-medium hover:bg-slate-100 transition-colors">
+                            Meet Our Team
+                        </button>
+                    </div>
+                    <div class="space-y-4 text-slate-600 text-sm leading-relaxed">
+                        <p>Greys Office is revolutionizing the way people experience authentic Nigerian and Chinese cuisine through AI-powered meal planning.</p>
+                        <p>Our team of chefs, nutritionists, and technologists work together to create personalized meal experiences that celebrate cultural heritage while embracing modern convenience.</p>
+                        <p>We believe food is more than just sustenance—it's a connection to culture, family, and tradition. That's why every recipe in our collection is carefully curated and tested for authenticity.</p>
+                        <p>Join us in our mission to make authentic global cuisine accessible to everyone, regardless of their cooking experience or dietary needs.</p>
+                    </div>
+                </div>
+
+                <!-- Contact Form -->
+                <div class="bg-slate-50 rounded-xl p-8 border border-slate-200">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-6">Get in Touch</h3>
+                    <form @submit.prevent="submitWorkForm" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-2">Email Address</label>
+                                <input type="email" x-model="workForm.email" required placeholder="you@example.com" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-2">Service Interest</label>
+                                <select x-model="workForm.service" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+                                    <option value="customer">Customer</option>
+                                    <option value="chef">Chef</option>
+                                    <option value="designer">Designer</option>
+                                    <option value="investor">Investor</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-2">Message</label>
+                            <textarea x-model="workForm.message" rows="4" placeholder="How can we improve? What ideas do you have for us?" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all"></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-slate-900 text-white h-12 rounded-lg text-sm font-medium hover:bg-slate-800 transition-all">
+                            Send Message
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-700 via-slate-800 to-slate-900 blur-sm opacity-90"></div>
+        <div class="relative z-10 bg-white/5 backdrop-blur-md border-t border-white/10 py-12">
+            <div class="max-w-6xl mx-auto px-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+                    <div>
+                        <div class="flex items-center gap-2 mb-4">
+                            <div class="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
+                                <span class="text-sm font-bold text-slate-900">G</span>
+                            </div>
+                            <span class="text-sm font-semibold tracking-tight text-white">Greys Office</span>
+                        </div>
+                        <p class="text-white/70 text-xs">AI-powered meal planning for authentic global cuisine experiences.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-medium mb-4 text-sm">Features</h4>
+                        <ul class="space-y-2">
+                            <li><a href="#" class="text-white/70 text-xs hover:text-white transition-colors">Meal Planning</a></li>
+                            <li><a href="#" class="text-white/70 text-xs hover:text-white transition-colors">Recipe Library</a></li>
+                            <li><a href="#" class="text-white/70 text-xs hover:text-white transition-colors">Grocery Delivery</a></li>
+                            <li><a href="#" class="text-white/70 text-xs hover:text-white transition-colors">Nutrition Tracking</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-medium mb-4 text-sm">Cuisines</h4>
+                        <ul class="space-y-2">
+                            <li><a href="#" class="text-white/70 text-xs hover:text-white transition-colors">Nigerian</a></li>
+                            <li><a href="#" class="text-white/70 text-xs hover:text-white transition-colors">Chinese</a></li>
+                            <li><a href="#" class="text-white/70 text-xs hover:text-white transition-colors">African Fusion</a></li>
+                            <li><a href="#" class="text-white/70 text-xs hover:text-white transition-colors">Asian Fusion</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-medium mb-4 text-sm">Contact</h4>
+                        <ul class="space-y-2">
+                            <li class="text-white/70 text-xs">hello@greysoffice.com</li>
+                            <li class="text-white/70 text-xs">+1 (555) 123-4567</li>
+                            <li class="text-white/70 text-xs">Lagos • Abuja • Benin</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                    <div class="text-xs text-white/50">
+                        &copy; 2026 Greys Office. All rights reserved.
+                    </div>
+                    <div class="flex gap-6">
+                        <a href="#" class="text-white/50 hover:text-white transition-colors text-xs">Privacy Policy</a>
+                        <a href="#" class="text-white/50 hover:text-white transition-colors text-xs">Terms of Service</a>
+                        <a href="#" class="text-white/50 hover:text-white transition-colors text-xs">Cookie Policy</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<!-- ================= ADMIN DASHBOARD ================= -->
+<div x-show="currentView === 'admin'" x-cloak class="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+    <!-- Sidebar -->
+    <aside class="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex-shrink-0 flex flex-col h-auto md:h-screen sticky top-0 z-40">
+        <div class="h-16 flex items-center px-6 border-b border-slate-100">
+            <div class="flex items-center gap-2 cursor-pointer" @click="switchView('landing')">
+                <div class="w-6 h-6 bg-slate-900 rounded-md flex items-center justify-center text-white shadow-sm">
+                    <span class="text-xs font-bold">G</span>
+                </div>
+                <span class="text-sm font-semibold tracking-tight text-slate-900">Greys Admin</span>
+            </div>
+        </div>
+
+        <div class="p-4 space-y-1 flex-1 overflow-y-auto">
+            <p class="px-2 text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2 mt-2">Overview</p>
+           
+            <button @click="adminTab = 'overview'" :class="adminTab === 'overview' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'" class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                <iconify-icon icon="solar:chart-2-linear" width="18"></iconify-icon>
+                Dashboard
+            </button>
+            <button @click="adminTab = 'recipes'" :class="adminTab === 'recipes' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'" class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                <iconify-icon icon="solar:chef-hat-linear" width="18"></iconify-icon>
+                Recipes
+            </button>
+            <button @click="adminTab = 'users'" :class="adminTab === 'users' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'" class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                <iconify-icon icon="solar:users-group-rounded-linear" width="18"></iconify-icon>
+                Users
+            </button>
+            <button @click="adminTab = 'orders'" :class="adminTab === 'orders' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'" class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                <iconify-icon icon="solar:cart-large-linear" width="18"></iconify-icon>
+                Orders
+            </button>
+        </div>
+
+        <div class="p-4 border-t border-slate-100">
+            <button @click="switchView('landing')" class="flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-red-600 transition-colors w-full px-2">
+                <iconify-icon icon="solar:logout-2-linear" width="16"></iconify-icon>
+                Exit Admin
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 overflow-y-auto h-screen">
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-30">
+            <div class="text-sm font-medium text-slate-500">Administrator Panel</div>
+            <div class="flex items-center gap-4">
+                <div class="text-xs text-slate-400">Welcome, Admin</div>
+                <div class="w-8 h-8 bg-gradient-to-br from-slate-700 to-slate-900 rounded-full border-2 border-white shadow-sm"></div>
+            </div>
+        </header>
+
+        <div class="p-6 md:p-10 max-w-7xl mx-auto">
+            <!-- OVERVIEW TAB -->
+            <div x-show="adminTab === 'overview'" x-transition.opacity>
+                <h2 class="text-2xl font-semibold tracking-tight text-slate-900 mb-6">Dashboard Overview</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <span class="text-xs font-medium text-slate-500">Total Users</span>
+                        <div class="text-2xl font-semibold text-slate-900 mt-2">12,450</div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <span class="text-xs font-medium text-slate-500">Recipes</span>
+                        <div class="text-2xl font-semibold text-slate-900 mt-2" x-text="meals.length"></div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <span class="text-xs font-medium text-slate-500">Pending Orders</span>
+                        <div class="text-2xl font-semibold text-slate-900 mt-2">142</div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <span class="text-xs font-medium text-slate-500">Revenue</span>
+                        <div class="text-2xl font-semibold text-slate-900 mt-2">$45.2k</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RECIPES TAB -->
+            <div x-show="adminTab === 'recipes' || adminTab === 'overview'" class="mb-10" x-transition.opacity>
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-medium text-slate-900">Current Menu (Nigerian & Chinese)</h3>
+                    <div class="flex gap-2">
+                        <button x-show="adminTab === 'overview'" @click="adminTab = 'recipes'" class="text-xs font-medium text-slate-500 hover:text-slate-900">View All</button>
+                        <button @click="showAddMealModal = true" class="bg-slate-900 text-white text-xs font-medium px-4 py-2 rounded-full hover:bg-slate-800 transition-all flex items-center gap-2">
+                            <iconify-icon icon="solar:plus-linear" width="14"></iconify-icon>
+                            Add New Meal
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                                <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Dish</th>
+                                <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Category</th>
+                                <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Stats</th>
+                                <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <template x-for="meal in (adminTab === 'overview' ? meals.slice(0,4) : meals)" :key="meal.id">
+                                <tr class="hover:bg-slate-50/50">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-slate-200 overflow-hidden shrink-0">
+                                                <img :src="'https://images.unsplash.com/photo-1626507727187-5735d4705596?auto=format&fit=crop&q=80&w=200&h=200'" class="w-full h-full object-cover">
+                                            </div>
+                                            <div>
+                                                <div class="text-sm font-medium text-slate-900" x-text="meal.title"></div>
+                                                <div class="text-[10px] text-slate-400" x-text="meal.desc"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 rounded-full text-[10px] font-medium" :class="meal.category === 'Nigerian' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'" x-text="meal.category"></span>
+                                    </td>
+                                    <td class="px-6 py-4 text-xs text-slate-500">
+                                        <span x-text="meal.cals + ' kcal'"></span> • <span x-text="meal.time"></span>
+                                    </td>
+                                    <!-- DELETE BUTTON -->
+                                    <td class="px-6 py-4">
+                                        <button @click="deleteMeal(meal.id)" class="text-red-500 hover:text-red-700 transition-colors" title="Delete meal">
+                                            <iconify-icon icon="heroicons:trash" width="16"></iconify-icon>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+</tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- USERS TAB -->
+            <div x-show="adminTab === 'users' || (adminTab === 'overview')" class="mb-10" x-transition.opacity>
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-slate-900">Recent Users</h3>
+                    <button class="text-xs font-medium text-slate-500 hover:text-slate-900" x-show="adminTab === 'overview'" @click="adminTab = 'users'">View All</button>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                                <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">User</th>
+                                <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Status</th>
+                                <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Plan</th>
+                                <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Last Login</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <template x-for="user in users" :key="user.id">
+                                <tr class="hover:bg-slate-50/50">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500" x-text="user.name.charAt(0)"></div>
+                                            <div>
+                                                <div class="text-sm font-medium text-slate-900" x-text="user.name"></div>
+                                                <div class="text-[10px] text-slate-400" x-text="user.email"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center gap-1.5">
+                                            <div class="w-1.5 h-1.5 rounded-full" :class="user.status === 'Active' ? 'bg-emerald-500' : 'bg-slate-300'"></div>
+                                            <span class="text-xs text-slate-600" x-text="user.status"></span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-xs text-slate-500" x-text="user.plan"></td>
+                                    <td class="px-6 py-4 text-xs text-slate-400" x-text="user.lastLogin"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ORDERS TAB -->
+            <div x-show="adminTab === 'orders' || (adminTab === 'overview')" class="mb-10" x-transition.opacity>
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-slate-900">Recent Orders</h3>
+                    <button class="text-xs font-medium text-slate-500 hover:text-slate-900" x-show="adminTab === 'overview'" @click="adminTab = 'orders'">View All</button>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 border-b border-slate-100">
+                                <tr>
+                                    <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Order ID</th>
+                                    <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Customer</th>
+                                    <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Items</th>
+                                    <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Total</th>
+                                    <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Date & Time</th>
+                                    <th class="px-6 py-3 text-[10px] font-semibold text-slate-500 uppercase">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <template x-for="order in (adminTab === 'overview' ? orders.slice(0,5) : orders)" :key="order.id">
+                                    <tr class="hover:bg-slate-50/50">
+                                        <td class="px-6 py-3 text-xs font-mono text-slate-500" x-text="order.id"></td>
+                                        <td class="px-6 py-3 text-xs font-medium text-slate-900" x-text="order.customer"></td>
+                                        <td class="px-6 py-3 text-xs text-slate-500" x-text="order.item"></td>
+                                        <td class="px-6 py-3 text-xs font-medium text-slate-900" x-text="order.total"></td>
+                                        <td class="px-6 py-3 text-xs text-slate-500">
+                                            <div x-text="order.date"></div>
+                                            <div class="text-[10px] text-slate-400" x-text="order.time"></div>
+                                        </td>
+                                        <td class="px-6 py-3">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium"
+                                                    :class="{
+                                                        'bg-emerald-50 text-emerald-700': order.status === 'Delivered',
+                                                        'bg-blue-50 text-blue-700': order.status === 'Processing',
+                                                        'bg-orange-50 text-orange-700': order.status === 'In Transit',
+                                                        'bg-red-50 text-red-700': order.status === 'Cancelled'
+                                                    }"
+                                                    x-text="order.status">
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- Admin Login Modal -->
+<div x-show="showAdminLogin" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm" @click="showAdminLogin = false" x-transition.opacity></div>
+    <div class="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-8" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+        <button @click="showAdminLogin = false" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors">
+            <iconify-icon icon="solar:close-circle-linear" width="20" class="text-slate-400"></iconify-icon>
+        </button>
+        <div class="flex flex-col items-center mb-6">
+            <div class="w-12 h-12 bg-slate-900 rounded-lg flex items-center justify-center text-white mb-3">
+                <span class="text-sm font-bold">G</span>
+            </div>
+            <h3 class="text-lg font-semibold text-slate-900">Admin Login</h3>
+            <p class="text-xs text-slate-500 mt-1">Enter admin credentials</p>
+        </div>
+        <form @submit.prevent="adminLogin" class="space-y-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1.5">Admin Email</label>
+                <input type="email" x-model="adminEmail" required placeholder="admin@example.com" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1.5">Password</label>
+                <input type="password" x-model="adminPassword" required placeholder="••••••••" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+            </div>
+            <button type="submit" class="w-full bg-slate-900 text-white h-10 rounded-lg text-sm font-medium hover:bg-slate-800 transition-all">
+                Login as Admin
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Add New Meal Modal -->
+<div x-show="showAddMealModal" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm" @click="showAddMealModal = false" x-transition.opacity></div>
+    <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl p-8" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+        <button @click="showAddMealModal = false" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors">
+            <iconify-icon icon="solar:close-circle-linear" width="20" class="text-slate-400"></iconify-icon>
+        </button>
+        <h3 class="text-lg font-semibold text-slate-900 mb-2">Add New Meal</h3>
+        <p class="text-sm text-slate-500 mb-6">Fill in the details for the new recipe</p>
+        <form @submit.prevent="addNewMeal" class="space-y-6">
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-2">Meal Title</label>
+                <input type="text" x-model="newMeal.title" required placeholder="e.g., Egusi Soup" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-2">Calories</label>
+                    <input type="number" x-model="newMeal.calories" required placeholder="350" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-2">Prep Time (min)</label>
+                    <input type="number" x-model="newMeal.prepTime" required placeholder="45" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-2">Category</label>
+                <select x-model="newMeal.category" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner">Dinner</option>
+                    <option value="snack">Snack</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-2">Description</label>
+                <textarea x-model="newMeal.desc" rows="3" placeholder="Brief description of the meal..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all"></textarea>
+            </div>
+            <div class="flex justify-end gap-4 pt-4">
+                <button type="button" @click="showAddMealModal = false" class="px-6 py-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800 transition-colors">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Video Modal -->
+<div x-show="showAddMealModal" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm" @click="showAddMealModal = false" x-transition.opacity></div>
+    <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl p-8" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+        <button @click="showAddMealModal = false" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors">
+            <iconify-icon icon="solar:close-circle-linear" width="20" class="text-slate-400"></iconify-icon>
+        </button>
+        <h3 class="text-lg font-bold text-slate-900 mb-2">Add New Meal</h3>
+        <p class="text-sm text-slate-500 mb-6">Fill in the details for the new recipe</p>
+        <form @submit.prevent="addNewMeal" class="space-y-6">
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-2">Meal Title</label>
+                <input type="text" x-model="newMeal.title" required placeholder="e.g., Egusi Soup" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-2">Calories</label>
+                    <input type="number" x-model="newMeal.calories" required placeholder="350" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-2">Prep Time (min)</label>
+                    <input type="number" x-model="newMeal.prepTime" required placeholder="45" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-2">Category</label>
+                <select x-model="newMeal.category" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner">Dinner</option>
+                    <option value="snack">Snack</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-2">Description</label>
+                <textarea x-model="newMeal.desc" rows="3" required placeholder="Brief description of the meal..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all"></textarea>
+            </div>
+            <div class="flex justify-end gap-4 pt-4">
+                <button type="button" @click="showAddMealModal = false" class="px-6 py-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800 transition-colors">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Coming Soon Modal -->
+<div x-show="showComingSoonModal" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm" @click="showComingSoonModal = false" x-transition.opacity></div>
+    <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-12 text-center" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+        <button @click="showComingSoonModal = false" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors">
+            <iconify-icon icon="solar:close-circle-linear" width="20" class="text-slate-400"></iconify-icon>
+        </button>
+        <div class="w-16 h-16 bg-slate-900 rounded-full flex items-center justify-center text-white mx-auto mb-6">
+            <span class="text-xl font-bold">G</span>
+        </div>
+        <h3 class="text-2xl font-semibold text-slate-900 mb-4">Coming Soon in 2026</h3>
+        <p class="text-slate-600 mb-8">Greys Office Premium Cuisine Experience</p>
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 text-slate-700 text-sm">
+            <iconify-icon icon="solar:calendar-linear"></iconify-icon>
+            <span>Launching Q1 2026</span>
+        </div>
+    </div>
+</div>
+
+<!-- Watch Demo Modal -->
+<div x-show="showDemoModal" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm" @click="showDemoModal = false" x-transition.opacity></div>
+    <div class="relative w-full max-w-4xl bg-black rounded-2xl overflow-hidden shadow-2xl aspect-video" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+        <button @click="showDemoModal = false" class="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur transition-all">
+            <iconify-icon icon="solar:close-circle-linear" width="20"></iconify-icon>
+        </button>
+        <iframe class="w-full h-full" src="https://www.youtube.com/embed/p17V4QWw5nI?autoplay=1" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
+</div>
+
+</body>
+</html>
